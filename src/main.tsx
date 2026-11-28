@@ -8,6 +8,7 @@ import { FamilyViewer } from './features/LiveSharing'
 import {LiveHelpViewer} from './features/living/LiveHelp'
 import { ReadingFallback } from './features/ReadingFallback'
 import { CampusScene } from './components/CampusScene'
+import './styles/tokens.css'
 import './styles.css'
 import './accessibility.css'
 import './product.css'
@@ -16,6 +17,7 @@ import './support.css'
 import './living-services.css'
 import './living-hub.css'
 import './campus-theme.css'
+import './styles/theme-mech.css'
 
 function RootView(){
  const [hash,setHash]=useState(location.hash)

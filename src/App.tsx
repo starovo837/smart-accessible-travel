@@ -1,6 +1,9 @@
 import { copyDictionary } from "./app/copyDictionary.ts";
 import { CampusScene, useCampusMotionPreference } from './components/CampusScene';
+import { MechPortalOverlay, type PortalState } from './components/MechPortalOverlay';
+import type { MechLaunchOrigin } from './features/MechWorkbench';
 import { waterMotionAllowed } from './app/campusScene';
+import { applyVisualEdition, readInitialVisualEdition, type VisualEdition } from './app/visualEdition';
 import { LearningCenter } from './features/learning/LearningCenter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, PrimaryButton } from './components/UI';
@@ -488,6 +491,30 @@ export default function App() {
     } };
     const visibleStorageError=profileError||storageError;
     const systemMotionBlocked = useCampusMotionPreference();
+    const [visualEdition, setVisualEdition] = useState<VisualEdition>(readInitialVisualEdition);
+    useEffect(() => { applyVisualEdition(visualEdition); }, [visualEdition]);
+    const toggleVisualEdition = () => setVisualEdition(current => current === 'mech' ? 'native' : 'mech');
+    const [mechPortal, setMechPortal] = useState<PortalState | null>(null);
+    const portalTimers = useRef<number[]>([]);
+    useEffect(() => () => { portalTimers.current.forEach(id => window.clearTimeout(id)); }, []);
+    const runWithMechPortal = (launch: MechLaunchOrigin, run: () => void) => {
+        portalTimers.current.forEach(id => window.clearTimeout(id));
+        portalTimers.current = [];
+        if (visualEdition !== 'mech' || systemMotionBlocked || settings.reducedMotion || settings.elderMode) {
+            setMechPortal(null);
+            run();
+            return;
+        }
+        setMechPortal({ phase: 'entering', ...launch });
+        const t1 = window.setTimeout(() => {
+            run();
+            setMechPortal({ phase: 'revealing', ...launch });
+        }, 250);
+        const t2 = window.setTimeout(() => {
+            setMechPortal(null);
+        }, 560);
+        portalTimers.current = [t1, t2];
+    };
     const allowWater = waterMotionAllowed({ enabled:settings.fountainMotion, reduced:settings.reducedMotion || systemMotionBlocked, elder:settings.elderMode });
     const allowPageMotion = !systemMotionBlocked && !settings.reducedMotion && !settings.elderMode;
     return <main data-page-motion={allowPageMotion ? '' : undefined} className={`app-shell ${settings.elderMode ? 'elder-mode' : ''} ${screen === 'fitting-workspace' ? 'fit-wide-shell' : ''}`}><CampusScene/><a className="skip-content" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus(); }}>{copyDictionary.c006bef4da739a57b}</a><div className="app-frame" id="main-content" tabIndex={-1}>
@@ -501,7 +528,7 @@ export default function App() {
     {(screen === 'select' || screen === 'switch-modules') && <PrimaryButton onClick={() => screen === 'switch-modules' ? back() : openPage('consent')}>{copyDictionary.c7c9691192f1b7340}</PrimaryButton>}
     {screen === 'consent' && <Consent modules={modules} privacy={privacy} setPrivacy={setPrivacy} onConsent={async () => { if(await changePrivacy(privacy))openPage('devices'); }} onSkip={() => { try{eraseProfileData();if(profileAllowed)resetProfileMemory();setConsent('skipped');setPrivacy(initialPrivacy());openPage('devices');}catch{/* The profile error remains visible. */} }} onBack={back}/>}
     {(screen === 'devices' || screen === 'device-cards') && <Equipment devices={allDevices} cards={journey.cards} onSave={saveCard} onRemove={removeDevice} onTravel={travelWithCard} onBack={back}/>}
-    {screen === 'home' && <Home modules={modules} settings={settings} playWater={allowWater} encouragement={<Encouragement context='home' enabled={settings.encouragement !== false} onDismiss={() => setSettings(current => ({ ...current, encouragement: false }))}/>} onFitting={() => openPage('fitting-workspace')} onProduct={() => openPage('product-input')} onTravel={() => openTravel()} onAssistant={() => openPage('assistant')} onProfile={() => openPage('profile')} onDevices={() => openPage('devices')} onOffline={() => openPage('offline-pack')} onChoose={() => openPage('profile')} onAbout={() => openPage('about')} onTool={openSupportTool}/>}
+    {screen === 'home' && <Home visualEdition={visualEdition} onToggleEdition={toggleVisualEdition} onMechLaunch={runWithMechPortal} modules={modules} settings={settings} playWater={allowWater} onToggleWater={() => setSettings(current => ({ ...current, fountainMotion: !current.fountainMotion }))} encouragement={<Encouragement context='home' enabled={settings.encouragement !== false} onDismiss={() => setSettings(current => ({ ...current, encouragement: false }))}/>} telemetry={{ devicesCount: allDevices.length, comparisonsCount: journey.comparisons.length, travelMode, travelActionCount: allTravelActions(taskPlan).length, travelSelectedCount: chosenTravelDevices.length, travelLockedCount: taskPlan.completion.locked, seatWidth: fitting.draft.parameters.seatWidth, seatDepth: fitting.draft.parameters.seatDepth, seatHeight: fitting.draft.parameters.seatHeight, pose: fitting.draft.pose, homeDoorCm: journey.life.home.doorCm }} onSeatWidthChange={seatWidth => fitting.setDraft(current => ({ ...current, parameters: { ...current.parameters, seatWidth } }))} onHelp={() => setHelp(true)} onNeeds={() => setNeeds(true)} onFitting={() => openPage('fitting-workspace')} onProduct={() => openPage('product-input')} onTravel={() => openTravel()} onAssistant={() => openPage('assistant')} onProfile={() => openPage('profile')} onDevices={() => openPage('devices')} onOffline={() => openPage('offline-pack')} onChoose={() => openPage('profile')} onAbout={() => openPage('about')} onTool={openSupportTool}/>}
     {screen === 'learning' && <LearningCenter life={journey.life} setLife={updateLife} modules={modules} saved={consent === 'granted' && privacy.life} onBack={back} onPrivacy={() => openPage('profile')} onTool={openSupportTool}/>}
     {screen === 'living-hub' && <LivingHub onBack={back} onScene={openScene} onTool={openService}/>}
     {page.screen === 'living-scene' && <ScenePage key={page.scene} scene={page.scene} checked={journey.life.sceneProgress?.[page.scene] ?? []} onChecked={checked => updateLife(current => ({ ...current, sceneProgress: { ...current.sceneProgress, [page.scene]: checked } }))} onAction={serviceAction} onBack={back} saved={consent === 'granted' && privacy.life}/>}
@@ -542,5 +569,6 @@ export default function App() {
     {help && <HelpCard life={journey.life} setLife={updateLife} devices={allDevices} onClose={() => setHelp(false)}/>}
     {needs && <NeedsDialog settings={settings} setSettings={setSettings} onClose={() => setNeeds(false)}/>}
     {report && <FeedbackDialog subject={report} onSave={item => setFeedback(current => [...current, item])} onClose={() => setReport(null)}/>}
+    <MechPortalOverlay portal={mechPortal} />
   </main>;
 }

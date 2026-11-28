@@ -40,7 +40,7 @@ export default function FittingScene({ draft, onView, onDimensions, onTogglePose
             return;
         }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
-        renderer.setClearColor(0xe9e5dc);
+        renderer.setClearColor(0xefeae0);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -77,7 +77,7 @@ export default function FittingScene({ draft, onView, onDimensions, onTogglePose
         floor.position.y = 0;
         floor.receiveShadow = true;
         scene.add(floor);
-        const ground = new THREE.Mesh(new THREE.CircleGeometry(5, 72), new THREE.MeshStandardMaterial({ color: 0xe1ddd2, roughness: 1 }));
+        const ground = new THREE.Mesh(new THREE.CircleGeometry(5, 72), new THREE.MeshStandardMaterial({ color: 0xe5dfd3, roughness: 1 }));
         ground.rotation.x = -Math.PI / 2;
         ground.position.y = -.0005;
         ground.receiveShadow = true;

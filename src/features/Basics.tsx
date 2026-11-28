@@ -7,7 +7,9 @@ import { moduleMeta } from '../app/mock';
 import { shoppingPlatforms, shoppingUrl } from '../app/catalog';
 import { PrivacyOptions } from './Profile';
 import type { SupportToolId } from '../app/supportCatalog';
-import { Workbench } from './Workbench';
+import { Workbench, type WorkbenchTelemetry } from './Workbench';
+import { MechWorkbench, type MechLaunchOrigin } from './MechWorkbench';
+import type { VisualEdition } from '../app/visualEdition';
 import type { WorkbenchTarget } from '../app/workbench';
 import type { AppSettings, ModuleId, PrivacyPreferences } from '../app/types';
 const allModules: ModuleId[] = ['vision', 'hearing', 'mobility', 'speech', 'cognitive', 'chronic'];
@@ -37,10 +39,18 @@ export function Consent({ modules, onConsent, onSkip, onBack, privacy, setPrivac
     return <section className="screen"><PageHeader title={copyDictionary.c1a5644fda8a75a43} subtitle={copyDictionary.c00fef93e89f57472} onBack={onBack}/><ProgressDots step={2}/><div className="consent-hero"><div className="privacy-symbol"><Icon name="lock" size={44}/></div><h2>{copyDictionary.c863640b9298bd56a}</h2><p>{copyDictionary.c0c61dc897994a9db}</p></div><div className="consent-summary"><span>{copyDictionary.c19b9a0d14d49ccfc}</span><div>{modules.map((id) => <span className="soft-chip" key={id}>{moduleMeta[id].label}</span>)}</div></div><PrivacyOptions value={privacy} onChange={setPrivacy}/><div className="consent-actions"><PrimaryButton icon="lock" onClick={onConsent}>{copyDictionary.ceedb104981a0ffb9}</PrimaryButton><PrimaryButton variant="ghost" onClick={onSkip}>{copyDictionary.c5933b79d59e1515a}</PrimaryButton></div></section>;
 }
 interface HomeProps {
+    visualEdition?: VisualEdition;
+    onToggleEdition?: () => void;
+    onMechLaunch?: (launch: MechLaunchOrigin, run: () => void) => void;
     playWater: boolean;
+    onToggleWater?: () => void;
     modules: ModuleId[];
     settings: AppSettings;
     encouragement?: import('react').ReactNode;
+    telemetry?: WorkbenchTelemetry;
+    onSeatWidthChange?: (value: number) => void;
+    onHelp?: () => void;
+    onNeeds?: () => void;
     onFitting: () => void;
     onProduct: () => void;
     onTravel: () => void;
@@ -52,8 +62,8 @@ interface HomeProps {
     onAbout: () => void;
     onTool: (id: SupportToolId) => void;
 }
-export function Home({ modules, settings, playWater, encouragement, onFitting, onProduct, onTravel, onAssistant, onProfile, onDevices, onOffline, onChoose, onAbout, onTool }: HomeProps) {
-    const onAction = (target: WorkbenchTarget) => {
+export function Home({ visualEdition = 'mech', onToggleEdition, onMechLaunch, modules, settings, playWater, onToggleWater, encouragement, telemetry, onSeatWidthChange, onHelp, onNeeds, onFitting, onProduct, onTravel, onAssistant, onProfile, onDevices, onOffline, onChoose, onAbout, onTool }: HomeProps) {
+    const dispatchTarget = (target: WorkbenchTarget) => {
         switch (target) {
             case 'fitting':
                 onFitting();
@@ -85,7 +95,17 @@ export function Home({ modules, settings, playWater, encouragement, onFitting, o
             default: onTool(target);
         }
     };
-    return <Workbench modules={modules} settings={settings} playWater={playWater} encouragement={encouragement} onAction={onAction}/>;
+    const onMechAction = (target: WorkbenchTarget, launch?: MechLaunchOrigin) => {
+        if (launch && onMechLaunch) {
+            onMechLaunch(launch, () => dispatchTarget(target));
+        } else {
+            dispatchTarget(target);
+        }
+    };
+    if (visualEdition === 'mech') {
+        return <MechWorkbench modules={modules} settings={settings} playWater={playWater} onToggleWater={onToggleWater} encouragement={encouragement} telemetry={telemetry} onSeatWidthChange={onSeatWidthChange} onHelp={onHelp} onNeeds={onNeeds} visualEdition={visualEdition} onToggleEdition={onToggleEdition} onAction={onMechAction}/>;
+    }
+    return <Workbench modules={modules} settings={settings} playWater={playWater} onToggleWater={onToggleWater} encouragement={encouragement} telemetry={telemetry} onSeatWidthChange={onSeatWidthChange} onHelp={onHelp} onNeeds={onNeeds} onToggleEdition={onToggleEdition} onAction={dispatchTarget}/>;
 }
 export function ProductInput({ input, setInput, value, setValue, error, loading, onStart, onBack, initialQuery }: {
     input: 'link' | 'image';
