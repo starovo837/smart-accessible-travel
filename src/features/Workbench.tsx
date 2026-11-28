@@ -35,6 +35,7 @@ interface WorkbenchProps {
     onHelp?: () => void;
     onNeeds?: () => void;
     onToggleEdition?: () => void;
+    onAgentStudio?: () => void;
 }
 
 const HERO_CALIBRATION = { ...heroWindow, height: '126px', positionY: 0.50 };
@@ -95,6 +96,7 @@ export function Workbench({
     onHelp,
     onNeeds,
     onToggleEdition,
+    onAgentStudio,
 }: WorkbenchProps) {
     const descriptionId = useId();
     const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -268,6 +270,26 @@ export function Workbench({
                         </span>
                     </button>
                 </div>
+
+                {onAgentStudio && (
+                    <button
+                        type="button"
+                        className="nm-list-row nm-agent-entry"
+                        data-agent-studio-trigger="true"
+                        onClick={onAgentStudio}
+                    >
+                        <span className="nm-row-icon" aria-hidden="true">
+                            <Icon name="spark" size={18} strokeWidth={1.9} />
+                        </span>
+                        <span className="nm-row-copy">
+                            <strong>华为云 · 5-Agent 协同中枢</strong>
+                            <span>AgentArts 智能体编排 · 自研 MCP · RDS/Redis 审计</span>
+                        </span>
+                        <span className="nm-row-arrow" aria-hidden="true">
+                            <Icon name="chevron" size={16} strokeWidth={2} />
+                        </span>
+                    </button>
+                )}
             </section>
 
             {/* ================= 原生横向分类条 + 纯白内缩分割线列表（零套娃、零九宫格） ================= */}

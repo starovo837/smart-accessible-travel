@@ -12,7 +12,7 @@ const pagePaths = {
     home: '#home', welcome: '#welcome', select: '#select', consent: '#consent',
     devices: '#devices', 'device-cards': '#device-cards', profile: '#profile',
     'switch-modules': '#switch-modules', about: '#about', 'offline-pack': '#offline',
-    'fitting-workspace': '#fitting', 'fit-shopping': '#compare',
+    'fitting-workspace': '#fitting', 'fit-shopping': '#compare', 'agent-studio': '#agent-studio',
     'product-input': '#shop', 'product-result': '#shop', 'travel-result': '#travel-plan',
     assistant: '#assistant', learning: '#learning', support: '#support', 'living-hub': '#services',
 } as const satisfies Partial<Record<Screen, string>>;

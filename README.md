@@ -99,3 +99,15 @@ Node.js 24 或支持原生TypeScript擦除的版本；安装依赖后运行 `npm
 - [魔搭创空间](https://www.modelscope.cn/studios/starovo/smart-accessible-travel?mode=full)
 
 本地修改不代表线上同步；发布必须通过现有本机令牌窗口，令牌不发聊天、不写源码。上线状态以本轮发布记录及公开页面验证为准。
+
+## 双形态前端与华为云双赛道适配
+
+### 可切换双视觉形态
+- **黑金 3D 机械星盘大仪表版（默认，`?theme=mech`）**：整屏单块 3D 机械齿轮星盘 + 盘内原生 6 星座展开 + 机械星门光圈转场。
+- **纯净原生版（`?theme=native`）**：高对比度平实原生风格，顶栏右上角一键切换，保持全部无障碍与辅助显示开关生效。
+
+### 华为云底座与 5-Agent + 自研 MCP Server
+- **华为云服务适配层（`server/huawei/`）**：预置华为云 MaaS（ModelArts Studio）、RDS（PostgreSQL）、DCS Redis（原生 RESP2）及智果 AgentArts 对接层；未配置云端凭证时自动降级为本机确定性引擎、本地 TTL 缓存与 `.huawei-data/` 审计镜像，填入 `deploy/huawei/.env.huawei.example` 对应变量即可无缝上云。
+- **标准自研 MCP Server（`mcp-server/`）**：支持 STDIO（`npm run mcp:stdio`）与 Streamable HTTP（`/mcp`），暴露 5 个确定性无障碍安全工具。
+- **华为云 · 多智能体协同中枢（`#agent-studio`）**：内置 5-Agent 协同链路、反幻觉守门拦截（民航 300Wh 红线、未确认电池铭牌拦截与来源冲突校验）、AgentArts 知识库语料（`huawei-agentarts/knowledge-base/`）与 CodeArts 容器化部署模板（`deploy/huawei/`）。
+- 生产服务启动：`npm run start:huawei`；部署说明见 [deploy/huawei/codearts-deploy-guide.md](deploy/huawei/codearts-deploy-guide.md)。

@@ -42,6 +42,7 @@ interface HomeProps {
     visualEdition?: VisualEdition;
     onToggleEdition?: () => void;
     onMechLaunch?: (launch: MechLaunchOrigin, run: () => void) => void;
+    onAgentStudio?: () => void;
     playWater: boolean;
     onToggleWater?: () => void;
     modules: ModuleId[];
@@ -62,7 +63,7 @@ interface HomeProps {
     onAbout: () => void;
     onTool: (id: SupportToolId) => void;
 }
-export function Home({ visualEdition = 'mech', onToggleEdition, onMechLaunch, modules, settings, playWater, onToggleWater, encouragement, telemetry, onSeatWidthChange, onHelp, onNeeds, onFitting, onProduct, onTravel, onAssistant, onProfile, onDevices, onOffline, onChoose, onAbout, onTool }: HomeProps) {
+export function Home({ visualEdition = 'mech', onToggleEdition, onMechLaunch, onAgentStudio, modules, settings, playWater, onToggleWater, encouragement, telemetry, onSeatWidthChange, onHelp, onNeeds, onFitting, onProduct, onTravel, onAssistant, onProfile, onDevices, onOffline, onChoose, onAbout, onTool }: HomeProps) {
     const dispatchTarget = (target: WorkbenchTarget) => {
         switch (target) {
             case 'fitting':
@@ -102,10 +103,15 @@ export function Home({ visualEdition = 'mech', onToggleEdition, onMechLaunch, mo
             dispatchTarget(target);
         }
     };
+    const openAgentStudioWithPortal = (launch?: MechLaunchOrigin) => {
+        if (!onAgentStudio) return;
+        if (launch && onMechLaunch) onMechLaunch(launch, onAgentStudio);
+        else onAgentStudio();
+    };
     if (visualEdition === 'mech') {
-        return <MechWorkbench modules={modules} settings={settings} playWater={playWater} onToggleWater={onToggleWater} encouragement={encouragement} telemetry={telemetry} onSeatWidthChange={onSeatWidthChange} onHelp={onHelp} onNeeds={onNeeds} visualEdition={visualEdition} onToggleEdition={onToggleEdition} onAction={onMechAction}/>;
+        return <MechWorkbench modules={modules} settings={settings} playWater={playWater} onToggleWater={onToggleWater} encouragement={encouragement} telemetry={telemetry} onSeatWidthChange={onSeatWidthChange} onHelp={onHelp} onNeeds={onNeeds} visualEdition={visualEdition} onToggleEdition={onToggleEdition} onAgentStudio={openAgentStudioWithPortal} onAction={onMechAction}/>;
     }
-    return <Workbench modules={modules} settings={settings} playWater={playWater} onToggleWater={onToggleWater} encouragement={encouragement} telemetry={telemetry} onSeatWidthChange={onSeatWidthChange} onHelp={onHelp} onNeeds={onNeeds} onToggleEdition={onToggleEdition} onAction={dispatchTarget}/>;
+    return <Workbench modules={modules} settings={settings} playWater={playWater} onToggleWater={onToggleWater} encouragement={encouragement} telemetry={telemetry} onSeatWidthChange={onSeatWidthChange} onHelp={onHelp} onNeeds={onNeeds} onToggleEdition={onToggleEdition} onAgentStudio={onAgentStudio} onAction={dispatchTarget}/>;
 }
 export function ProductInput({ input, setInput, value, setValue, error, loading, onStart, onBack, initialQuery }: {
     input: 'link' | 'image';

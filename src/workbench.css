@@ -298,6 +298,16 @@
   line-height: 1.25;
 }
 
+.nm-agent-entry {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-soft);
+  background: var(--bg-surface);
+}
+.nm-agent-entry .nm-row-icon {
+  background: var(--bg-tint);
+  color: var(--brand);
+}
+
 /* ================= 原生横向分类 + 纯白内缩分割线列表 ================= */
 .nm-catalog-section {
   margin-bottom: 16px;

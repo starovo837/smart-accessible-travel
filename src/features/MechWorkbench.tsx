@@ -32,6 +32,7 @@ interface MechWorkbenchProps {
     onNeeds?: () => void;
     visualEdition?: VisualEdition;
     onToggleEdition?: () => void;
+    onAgentStudio?: (launch?: MechLaunchOrigin) => void;
 }
 
 interface StarLayout {
@@ -138,6 +139,7 @@ export function MechWorkbench({
     onHelp,
     onNeeds,
     onToggleEdition,
+    onAgentStudio,
 }: MechWorkbenchProps) {
     const descriptionId = useId();
     const stageRef = useRef<HTMLDivElement>(null);
@@ -262,7 +264,6 @@ export function MechWorkbench({
 
     const displayDeg = String((((activeChannel * 60) % 360) + 360) % 360).padStart(3, '0');
     const seatWidth = telemetry?.seatWidth ?? 42;
-    const devicesCount = telemetry?.devicesCount ?? 0;
     const travelActionCount = telemetry?.travelActionCount ?? 0;
 
     return (
@@ -660,8 +661,30 @@ export function MechWorkbench({
                         </div>
                     )}
 
-                    {/* 单行细线仪表遥测与全部清单抽屉入口 */}
+                    {/* 单行细线仪表遥测与华为云多智能体协同中枢入口 */}
                     <div className="mech-meta-bar">
+                        {onAgentStudio && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="mech-meta-link is-gold"
+                                    data-agent-studio-trigger="true"
+                                    onClick={event => {
+                                        const rect = event.currentTarget.getBoundingClientRect();
+                                        onAgentStudio({
+                                            label: '华为云 5-Agent 协同中枢',
+                                            subtitle: 'AgentArts 编排 · 自研 MCP · RDS/Redis',
+                                            angleDeg: Number(displayDeg),
+                                            originX: rect.left + rect.width / 2,
+                                            originY: rect.top + rect.height / 2,
+                                        });
+                                    }}
+                                >
+                                    5-Agent 协同
+                                </button>
+                                <i aria-hidden="true" />
+                            </>
+                        )}
                         <button
                             type="button"
                             className="mech-meta-link"
@@ -681,31 +704,10 @@ export function MechWorkbench({
                         <button
                             type="button"
                             className="mech-meta-link"
-                            onClick={event => launchTarget('devices', '我的设备', `已存 ${devicesCount} 台`, event)}
-                        >
-                            辅具 <b>{devicesCount}</b>
-                        </button>
-                        <i aria-hidden="true" />
-                        <button
-                            type="button"
-                            className="mech-meta-link is-gold"
                             onClick={() => setIndexDrawerOpen(true)}
                         >
                             全清单 ({workbenchItems.length})
                         </button>
-                        {onToggleWater && (
-                            <>
-                                <i aria-hidden="true" />
-                                <button
-                                    type="button"
-                                    className="mech-meta-link"
-                                    aria-pressed={playWater}
-                                    onClick={onToggleWater}
-                                >
-                                    水景{playWater ? '开' : '关'}
-                                </button>
-                            </>
-                        )}
                     </div>
                 </div>
             </div>
@@ -757,6 +759,17 @@ export function MechWorkbench({
                             </section>
                         ))}
                     </div>
+
+                    {onToggleWater && (
+                        <button
+                            type="button"
+                            className="button button-ghost"
+                            aria-pressed={playWater}
+                            onClick={onToggleWater}
+                        >
+                            背景水景动态：{playWater ? '已开启（点击暂停）' : '已静止（点击开启）'}
+                        </button>
+                    )}
 
                     <button
                         type="button"
