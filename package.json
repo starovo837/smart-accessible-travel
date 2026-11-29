@@ -7,6 +7,7 @@
     "dev": "vite",
     "start:huawei": "node server/huawei/cloud-server.mjs",
     "mcp:stdio": "node mcp-server/index.mjs",
+    "eval:huawei": "node scripts/run-huawei-eval.mjs",
     "build": "node scripts/assert-plain-copy.mjs && node scripts/assert-travel-copy.mjs && tsc -b && vite build && node scripts/build-offline.mjs",
     "check:travel-copy": "node scripts/assert-travel-copy.mjs",
     "build:pages": "tsc -b && node scripts/build-pages.mjs",

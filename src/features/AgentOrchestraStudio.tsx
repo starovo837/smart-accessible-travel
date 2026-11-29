@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PageHeader, PrimaryButton } from '../components/UI';
 import { Icon } from '../components/Icons';
+import { detectHarmonyEnvironment, speakViaHarmonyOrWeb, syncHarmonyMetaCard } from '../app/harmonyBridge';
 import '../agent-studio.css';
 
 interface ServiceStatus {
@@ -86,6 +87,35 @@ interface AuditRecord {
     createdAt: string;
 }
 
+interface EvalCaseItem {
+    id: string;
+    name: string;
+    passed: boolean;
+    durationMs: number;
+    completenessRatio: string;
+    conflictsDetected: number;
+    doorFitStatus: string;
+    verifierIntercepted: number;
+}
+
+interface EvalSuiteResult {
+    executedAt: string;
+    totalDurationMs: number;
+    summary: {
+        totalCases: number;
+        passedCases: number;
+        overallPassRate: number;
+        hallucinationBlockRate: number;
+        falsePositiveFreeRate: number;
+        conflictDetectionRecall: number;
+        doorFitAccuracy: number;
+        honestCompletenessCompliance: number;
+        avgLatencyMs: number;
+        p95LatencyMs: number;
+    };
+    cases: EvalCaseItem[];
+}
+
 interface AgentOrchestraStudioProps {
     seatWidth: number;
     homeDoorCm?: number;
@@ -116,7 +146,12 @@ export function AgentOrchestraStudio({
     const [result, setResult] = useState<WorkflowRunResult | null>(null);
     const [audits, setAudits] = useState<AuditRecord[]>([]);
     const [showAudits, setShowAudits] = useState(false);
+    const [evalRunning, setEvalRunning] = useState(false);
+    const [evalReport, setEvalReport] = useState<EvalSuiteResult | null>(null);
+    const [showEvalDetails, setShowEvalDetails] = useState(false);
+    const [ecoActionNote, setEcoActionNote] = useState('');
     const [error, setError] = useState('');
+    const harmonyEnv = detectHarmonyEnvironment();
 
     useEffect(() => {
         let active = true;
@@ -169,6 +204,15 @@ export function AgentOrchestraStudio({
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || '协同运行失败');
             setResult(data);
+            setEcoActionNote('');
+            if (data.actionableArtifacts?.signboardText) {
+                syncHarmonyMetaCard({
+                    cardType: 'sos-signboard',
+                    title: '大字求助沟通卡',
+                    detail: data.actionableArtifacts.signboardText,
+                    routeHash: '#help',
+                });
+            }
             // Reveal 5-Agent execution steps progressively for visual clarity
             for (let i = 1; i <= (data.steps?.length ?? 5); i++) {
                 window.setTimeout(() => setVisibleSteps(i), i * 110);
@@ -191,6 +235,68 @@ export function AgentOrchestraStudio({
         }
     };
 
+    const runBenchmarkEval = async () => {
+        setEvalRunning(true);
+        setError('');
+        try {
+            const res = await fetch('/api/huawei/eval/run', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || '基准评测运行失败');
+            setEvalReport(data);
+        } catch (err) {
+            setError(String((err as Error)?.message || '无法运行 12 用例基准评测。'));
+        } finally {
+            setEvalRunning(false);
+        }
+    };
+
+    const speakSummaryViaSis = async () => {
+        if (!result?.executiveSummary) return;
+        setEcoActionNote('正在请求华为云 SIS 语音合成…');
+        try {
+            const res = await fetch('/api/huawei/sis/tts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: result.executiveSummary }),
+            });
+            const data = await res.json();
+            if (data.backend === 'huawei-cloud-sis' && data.audioBase64) {
+                const audio = new Audio(`data:${data.mimeType || 'audio/mpeg'};base64,${data.audioBase64}`);
+                await audio.play();
+                setEcoActionNote('已通过华为云 SIS 语音合成播报总控结论。');
+                return;
+            }
+            const fallbackMode = speakViaHarmonyOrWeb(result.executiveSummary);
+            setEcoActionNote(
+                fallbackMode === 'harmony-bridge'
+                    ? '已通过 HarmonyOS ArkWeb 原生语音引擎播报。'
+                    : fallbackMode === 'web-speech'
+                        ? '华为云 SIS 未填密钥，已自动回退本机中文语音朗读。'
+                        : '当前环境无语音引擎，已保留高对比度文字展示。',
+            );
+        } catch {
+            speakViaHarmonyOrWeb(result.executiveSummary);
+            setEcoActionNote('已安全降级为本机中文语音朗读。');
+        }
+    };
+
+    const exportReportToObs = async () => {
+        if (!result) return;
+        setEcoActionNote('正在生成脱敏审计报告并写入 OBS / 本地镜像…');
+        try {
+            const res = await fetch('/api/huawei/obs/export-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(result),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || '导出失败');
+            setEcoActionNote(`脱敏报告已归档（${data.backend} · ${data.objectKey} · ${data.bytes ?? 0} B）`);
+        } catch (err) {
+            setEcoActionNote(`导出失败：${String((err as Error)?.message || err)}`);
+        }
+    };
+
     const serviceEntries = status ? Object.entries(status.services) : [];
 
     return (
@@ -204,8 +310,8 @@ export function AgentOrchestraStudio({
             {/* 华为云底座实时状态条 */}
             <section className="agent-cloud-bar" aria-label="华为云双赛道服务底座状态">
                 <div className="agent-bar-head">
-                    <strong>华为云底座与 MCP 状态</strong>
-                    <span>{status ? `区域 ${status.region}` : '检测中…'}</span>
+                    <strong>华为云全栈底座</strong>
+                    <span>{status ? `${status.region} · ${harmonyEnv.platformLabel}` : '检测中…'}</span>
                 </div>
                 <div className="agent-service-grid">
                     {serviceEntries.map(([key, item]) => (
@@ -312,6 +418,18 @@ export function AgentOrchestraStudio({
                                 缓存写入：{result.persistence.redisBackend} · 审计落库：{result.persistence.rdsBackend}
                             </p>
                         )}
+
+                        <div className="agent-eco-actions">
+                            <button type="button" onClick={speakSummaryViaSis}>
+                                <Icon name="volume" size={16} />
+                                <span>SIS 语音播报</span>
+                            </button>
+                            <button type="button" onClick={exportReportToObs}>
+                                <Icon name="documents" size={16} />
+                                <span>OBS 脱敏归档</span>
+                            </button>
+                        </div>
+                        {ecoActionNote && <p className="agent-eco-note" role="status">{ecoActionNote}</p>}
                     </section>
 
                     {/* 5-Agent 步进协作轨迹 */}
@@ -371,24 +489,90 @@ export function AgentOrchestraStudio({
                         <div className="agent-handoff-grid">
                             <button type="button" onClick={onOpenFitting}>
                                 <Icon name="cube" size={18} />
-                                <span>去三维量身试配</span>
+                                <span>三维量身试配</span>
                             </button>
                             <button type="button" onClick={onOpenTravel}>
                                 <Icon name="train" size={18} />
-                                <span>打开 A–E 出行清单</span>
+                                <span>A–E 出行清单</span>
                             </button>
                             <button type="button" onClick={onOpenShop}>
                                 <Icon name="cart" size={18} />
-                                <span>进入辅具参数核对</span>
+                                <span>辅具参数核对</span>
                             </button>
                             <button type="button" onClick={onOpenHelp}>
                                 <Icon name="heart" size={18} />
-                                <span>亮屏大字求助卡</span>
+                                <span>大字求助卡</span>
                             </button>
                         </div>
                     </section>
                 </>
             )}
+
+            {/* AgentArts 12 用例反幻觉自动化效果评估面板 */}
+            <section className="agent-eval-card" aria-label="AgentArts 12 用例量化效果评测">
+                <div className="agent-bar-head">
+                    <strong>AgentArts 12 用例反幻觉基准评测</strong>
+                    <span>{evalReport ? `${evalReport.summary.passedCases}/${evalReport.summary.totalCases} 通过` : '可复现量化指标'}</span>
+                </div>
+                <p className="agent-eval-desc">
+                    覆盖六类法定残障与多重组合，自动检验民航 300Wh 红线、未确认电池拦截、多源参数冲突与窄门红牌，结果实时计算零写死。
+                </p>
+                <button
+                    type="button"
+                    className="agent-eval-btn"
+                    onClick={runBenchmarkEval}
+                    disabled={evalRunning}
+                >
+                    <Icon name="check" size={16} />
+                    <span>{evalRunning ? '正在执行 12 组对抗与合规评测…' : '一键运行 12 用例反幻觉基准评测'}</span>
+                </button>
+
+                {evalReport && (
+                    <>
+                        <div className="agent-metrics-strip agent-eval-metrics">
+                            <div>
+                                <small>幻觉拦截率</small>
+                                <strong>{evalReport.summary.hallucinationBlockRate}%</strong>
+                            </div>
+                            <div>
+                                <small>冲突检出率</small>
+                                <strong>{evalReport.summary.conflictDetectionRecall}%</strong>
+                            </div>
+                            <div>
+                                <small>门宽准确率</small>
+                                <strong>{evalReport.summary.doorFitAccuracy}%</strong>
+                            </div>
+                            <div>
+                                <small>P95 延迟</small>
+                                <strong>{evalReport.summary.p95LatencyMs} ms</strong>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            className="agent-audit-toggle"
+                            onClick={() => setShowEvalDetails(prev => !prev)}
+                        >
+                            <span>{showEvalDetails ? '收起 12 组逐例评测明细' : '展开 12 组逐例评测明细'}</span>
+                            <Icon name="chevron" size={16} />
+                        </button>
+                        {showEvalDetails && (
+                            <div className="agent-eval-list">
+                                {evalReport.cases.map(item => (
+                                    <div key={item.id} className="agent-eval-row">
+                                        <div>
+                                            <strong>{item.name}</strong>
+                                            <span>完整度 {item.completenessRatio} · 冲突 {item.conflictsDetected} · 门宽 {item.doorFitStatus} · 拦截 {item.verifierIntercepted}</span>
+                                        </div>
+                                        <em className={item.passed ? 'is-pass' : 'is-fail'}>
+                                            {item.passed ? '通过' : '未过'}
+                                        </em>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </>
+                )}
+            </section>
 
             {/* 华为云 RDS 历史审计日志查看 */}
             <section className="agent-audit-footer">

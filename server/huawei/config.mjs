@@ -29,6 +29,16 @@ export function readHuaweiConfig(env = process.env) {
   const redisPassword = (env.HUAWEI_REDIS_PASSWORD || '').trim()
   const redisTls = env.HUAWEI_REDIS_TLS === '1' || env.HUAWEI_REDIS_TLS === 'true' || redisUrl.startsWith('rediss://')
 
+  const sisEndpoint = (env.HUAWEI_SIS_ENDPOINT || `https://sis-ext.${region}.myhuaweicloud.com`).trim().replace(/\/+$/, '')
+  const sisProjectId = (env.HUAWEI_SIS_PROJECT_ID || '').trim()
+  const sisToken = (env.HUAWEI_SIS_TOKEN || '').trim()
+  const sisVoice = (env.HUAWEI_SIS_VOICE || 'chinese_xiaoyan_common').trim()
+
+  const obsEndpoint = (env.HUAWEI_OBS_ENDPOINT || `https://obs.${region}.myhuaweicloud.com`).trim().replace(/\/+$/, '')
+  const obsBucket = (env.HUAWEI_OBS_BUCKET || '').trim()
+  const obsAk = (env.HUAWEI_OBS_AK || env.HW_ACCESS_KEY || '').trim()
+  const obsSk = (env.HUAWEI_OBS_SK || env.HW_SECRET_KEY || '').trim()
+
   return {
     region,
     maas: {
@@ -60,6 +70,20 @@ export function readHuaweiConfig(env = process.env) {
       port: redisPort,
       password: redisPassword,
       tls: redisTls,
+    },
+    sis: {
+      configured: Boolean(sisProjectId && sisToken),
+      endpoint: sisEndpoint,
+      projectId: sisProjectId,
+      token: sisToken,
+      voice: sisVoice,
+    },
+    obs: {
+      configured: Boolean(obsBucket && obsAk && obsSk),
+      endpoint: obsEndpoint,
+      bucket: obsBucket,
+      accessKey: obsAk,
+      secretKey: obsSk,
     },
   }
 }
@@ -101,11 +125,24 @@ export function publicHuaweiStatus(config = readHuaweiConfig(), runtime = {}) {
         mode: runtime.redisMode || (config.redis.configured ? 'huawei-dcs-redis' : 'local-ttl-cache'),
         modeLabel: config.redis.configured ? '云端缓存已连通' : '本地 TTL 缓存',
       },
+      sis: {
+        label: '华为云 SIS 语音',
+        configured: config.sis.configured,
+        mode: config.sis.configured ? 'huawei-cloud-sis' : 'web-speech-fallback',
+        modeLabel: config.sis.configured ? '云端 TTS 已连通' : '本机语音 / 大字回退',
+      },
+      obs: {
+        label: '华为云 OBS 存储',
+        configured: config.obs.configured,
+        mode: config.obs.configured ? 'huawei-cloud-obs' : 'local-obs-mirror',
+        modeLabel: config.obs.configured ? `桶 ${config.obs.bucket}` : '本地脱敏镜像',
+        bucket: config.obs.bucket || '',
+      },
       mcp: {
-        label: '自研无障碍安全 MCP Server',
+        label: '自研无障碍安全 MCP & OpenAPI 3.0',
         configured: true,
         mode: 'active',
-        modeLabel: 'JSON-RPC 2.0 已激活 · 5 工具 · /mcp',
+        modeLabel: 'JSON-RPC 2.0 + REST 插件已激活 · 5 工具 · /mcp',
         toolsCount: 5,
         endpoint: '/mcp',
       },

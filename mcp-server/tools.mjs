@@ -306,7 +306,7 @@ export function executeMcpTool(name, args = {}) {
       }
 
       const forbiddenPatterns = [
-        { pattern: /保证.*电梯.*正常|实时电梯无故障/, reason: '禁止虚构车站实时无障碍电梯运行状态。' },
+        { pattern: /保证.*(?:电梯|直梯|垂梯|升降梯).*(?:正常|可用|无故障)|实时(?:电梯|直梯)无故障/, reason: '禁止虚构车站实时无障碍电梯/直梯运行状态。' },
         { pattern: /确诊|替代医生|医疗处方/, reason: '禁止越界作出医疗诊断或替代临床适配评估。' },
         { pattern: /绝对可以登机|百分百能上高铁/, reason: '禁止替代承运方作出书面许可承诺。' },
       ]

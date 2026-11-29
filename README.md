@@ -106,8 +106,10 @@ Node.js 24 或支持原生TypeScript擦除的版本；安装依赖后运行 `npm
 - **黑金 3D 机械星盘大仪表版（默认，`?theme=mech`）**：整屏单块 3D 机械齿轮星盘 + 盘内原生 6 星座展开 + 机械星门光圈转场。
 - **纯净原生版（`?theme=native`）**：高对比度平实原生风格，顶栏右上角一键切换，保持全部无障碍与辅助显示开关生效。
 
-### 华为云底座与 5-Agent + 自研 MCP Server
-- **华为云服务适配层（`server/huawei/`）**：预置华为云 MaaS（ModelArts Studio）、RDS（PostgreSQL）、DCS Redis（原生 RESP2）及智果 AgentArts 对接层；未配置云端凭证时自动降级为本机确定性引擎、本地 TTL 缓存与 `.huawei-data/` 审计镜像，填入 `deploy/huawei/.env.huawei.example` 对应变量即可无缝上云。
-- **标准自研 MCP Server（`mcp-server/`）**：支持 STDIO（`npm run mcp:stdio`）与 Streamable HTTP（`/mcp`），暴露 5 个确定性无障碍安全工具。
-- **华为云 · 多智能体协同中枢（`#agent-studio`）**：内置 5-Agent 协同链路、反幻觉守门拦截（民航 300Wh 红线、未确认电池铭牌拦截与来源冲突校验）、AgentArts 知识库语料（`huawei-agentarts/knowledge-base/`）与 CodeArts 容器化部署模板（`deploy/huawei/`）。
-- 生产服务启动：`npm run start:huawei`；部署说明见 [deploy/huawei/codearts-deploy-guide.md](deploy/huawei/codearts-deploy-guide.md)。
+### 华为云全栈生态、鸿蒙联动与 5-Agent + 自研 MCP Server
+- **CodeArts 代码智能体 Skills & Terraform IaC（`.codearts/skills/`）**：内置 `provision-huawei-rds-redis`（声明式开通华为云 VPC/RDS PostgreSQL/DCS Redis/OBS 并自动渲染 `.env.huawei`）与 `deploy-huawei-cloud-app`（SWR/ECS 构建部署及 5 项健康验收脚本）。
+- **华为云服务适配层（`server/huawei/`）**：预置华为云 MaaS（ModelArts Studio）、RDS（PostgreSQL）、DCS Redis（原生 RESP2）、**SIS 语音交互（视障/长辈播报）**、**OBS 对象存储（脱敏报告归档）** 及智果 AgentArts 对接层；未配置云端凭证时自动降级为本机确定性引擎、本地语音/大字回退、本地 TTL 缓存与 `.huawei-data/` 镜像。
+- **双通道标准工具接入（`mcp-server/` & `huawei-agentarts/plugins/`）**：同时支持 **MCP 协议**（STDIO `npm run mcp:stdio` + Streamable HTTP `/mcp`）与 **AgentArts OpenAPI 3.0 插件**（`POST /api/huawei/tools/:name`），暴露 5 个确定性无障碍安全工具。
+- **AgentArts 知识库与 12 用例反幻觉评测**：内置 5 份官方规范知识库（`huawei-agentarts/knowledge-base/`）及 12 用例自动化评测基准（`npm run eval:huawei` 或 `#agent-studio` 网页一键跑分，实现 100% 幻觉拦截、100% 冲突检出与 100% 门宽判定准确）。
+- **鸿蒙 HarmonyOS 联动（`harmonyos/` & `src/app/harmonyBridge.ts`）**：支持 `ArkWeb` 原生触感/语音桥接与 2×2 大字求助 / 2×4 出行清单元服务万能卡片声明。
+- 生产服务启动：`npm run start:huawei`；完整架构与评测报告见 [docs/huawei-ict/architecture-and-quant-report.md](docs/huawei-ict/architecture-and-quant-report.md)，部署说明见 [deploy/huawei/codearts-deploy-guide.md](deploy/huawei/codearts-deploy-guide.md)。

@@ -1,16 +1,24 @@
 /**
  * Huawei ICT Dual-Track HTTP Router
  * Exposes:
- *  - GET  /api/huawei/status           (Live MaaS / AgentArts / RDS / Redis / MCP telemetry)
+ *  - GET  /api/huawei/status           (Live MaaS / AgentArts / RDS / Redis / SIS / OBS / MCP telemetry)
  *  - GET  /api/huawei/agents/scenarios (Curated competition scenarios)
  *  - POST /api/huawei/agents/run       (Execute 5-Agent + MCP workflow with Redis/RDS persistence)
+ *  - POST /api/huawei/tools/:name      (OpenAPI 3.0 Custom Plugin REST wrapper for AgentArts)
+ *  - POST /api/huawei/eval/run         (12-case AgentArts anti-hallucination quantitative benchmark)
+ *  - POST /api/huawei/sis/tts          (Huawei Cloud SIS TTS accessibility synthesis + fallback)
+ *  - POST /api/huawei/obs/export-report (Huawei Cloud OBS anonymized audit export + local mirror)
  *  - GET  /api/huawei/audits           (Recent multi-agent audit logs from Huawei RDS / mirror)
  *  - GET/POST /mcp                     (Standard MCP Streamable HTTP endpoint for AgentArts)
  */
 import { handleMcpHttp } from '../../mcp-server/index.mjs'
+import { executeMcpTool } from '../../mcp-server/tools.mjs'
 import { publicHuaweiStatus, readHuaweiConfig } from './config.mjs'
 import { createHuaweiRdsStore } from './rds-store.mjs'
 import { createHuaweiRedisCache } from './redis-cache.mjs'
+import { createHuaweiObsClient } from './obs-client.mjs'
+import { synthesizeAccessibleSpeech } from './sis-client.mjs'
+import { runHuaweiEvaluationSuite } from './eval-runner.mjs'
 import { DEMO_SCENARIOS, runFiveAgentWorkflow } from './agent-orchestrator.mjs'
 
 function sendJson(res, status, data) {
@@ -37,6 +45,7 @@ async function readJsonBody(req) {
 export function createHuaweiApiHandler({ config = readHuaweiConfig(), fetcher = fetch } = {}) {
   const rds = createHuaweiRdsStore(config)
   const redis = createHuaweiRedisCache(config)
+  const obs = createHuaweiObsClient(config, { fetcher })
 
   return async function handleHuaweiApi(req, res) {
     const pathname = (req.url ?? '').split('?')[0]
@@ -79,6 +88,34 @@ export function createHuaweiApiHandler({ config = readHuaweiConfig(), fetcher = 
       if (pathname === '/api/huawei/audits' && req.method === 'GET') {
         const audits = await rds.listRecentAudits(12)
         sendJson(res, 200, audits)
+        return true
+      }
+
+      if (pathname.startsWith('/api/huawei/tools/') && req.method === 'POST') {
+        const toolName = decodeURIComponent(pathname.slice('/api/huawei/tools/'.length))
+        const payload = await readJsonBody(req)
+        const result = executeMcpTool(toolName, payload)
+        sendJson(res, 200, result)
+        return true
+      }
+
+      if (pathname === '/api/huawei/eval/run' && req.method === 'POST') {
+        const report = await runHuaweiEvaluationSuite({ config })
+        sendJson(res, 200, report)
+        return true
+      }
+
+      if (pathname === '/api/huawei/sis/tts' && req.method === 'POST') {
+        const payload = await readJsonBody(req)
+        const speech = await synthesizeAccessibleSpeech(payload, { config, fetcher })
+        sendJson(res, speech.ok ? 200 : 400, speech)
+        return true
+      }
+
+      if (pathname === '/api/huawei/obs/export-report' && req.method === 'POST') {
+        const payload = await readJsonBody(req)
+        const exported = await obs.exportAuditReport(payload)
+        sendJson(res, 200, exported)
         return true
       }
 

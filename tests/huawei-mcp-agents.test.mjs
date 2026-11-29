@@ -6,6 +6,9 @@ import { runFiveAgentWorkflow, DEMO_SCENARIOS } from '../server/huawei/agent-orc
 import { readHuaweiConfig, publicHuaweiStatus } from '../server/huawei/config.mjs'
 import { createHuaweiRedisCache } from '../server/huawei/redis-cache.mjs'
 import { createHuaweiRdsStore } from '../server/huawei/rds-store.mjs'
+import { synthesizeAccessibleSpeech } from '../server/huawei/sis-client.mjs'
+import { createHuaweiObsClient, sanitizeAuditReport } from '../server/huawei/obs-client.mjs'
+import { runHuaweiEvaluationSuite } from '../server/huawei/eval-runner.mjs'
 
 test('MCP server exposes 5 deterministic accessibility tools via JSON-RPC 2.0', () => {
   const init = handleMcpJsonRpc({ jsonrpc: '2.0', id: 1, method: 'initialize' })
@@ -99,11 +102,56 @@ test('Huawei Cloud config reports clean status for Track 1 and Track 2 services'
       HUAWEI_REDIS_URL: 'redis://127.0.0.1:6379',
       HUAWEI_AGENTARTS_ENDPOINT: 'https://agentarts.example/run',
       HUAWEI_AGENTARTS_API_KEY: 'agent-key',
+      HUAWEI_SIS_PROJECT_ID: 'proj-01',
+      HUAWEI_SIS_TOKEN: 'sis-token-redacted',
+      HUAWEI_OBS_BUCKET: 'smart-travel-obs',
+      HUAWEI_OBS_AK: 'ak-test',
+      HUAWEI_OBS_SK: 'sk-test',
     }),
   )
   assert.equal(status.services.maas.configured, true)
   assert.equal(status.services.agentArts.configured, true)
   assert.equal(status.services.rds.configured, true)
   assert.equal(status.services.redis.configured, true)
+  assert.equal(status.services.sis.configured, true)
+  assert.equal(status.services.obs.configured, true)
   assert.equal(status.services.mcp.toolsCount, 5)
+})
+
+test('Huawei Cloud SIS TTS & OBS anonymized exporter degrade honestly without credentials', async () => {
+  const emptyCfg = readHuaweiConfig({})
+  const speech = await synthesizeAccessibleSpeech({ text: '请提前核对轮椅电池铭牌。' }, { config: emptyCfg })
+  assert.equal(speech.ok, true)
+  assert.equal(speech.configured, false)
+  assert.equal(speech.backend, 'web-speech-fallback')
+
+  const obs = createHuaweiObsClient(emptyCfg)
+  const sanitized = sanitizeAuditReport({
+    runId: 'run-obs-test',
+    scenarioId: 'dual-wheelchair-rail-hospital',
+    executiveSummary: '测试脱敏导出',
+    personalPhone: '13800138000',
+  })
+  assert.equal('personalPhone' in sanitized, false)
+
+  const exported = await obs.exportAuditReport({
+    runId: 'run-obs-test',
+    scenarioId: 'dual-wheelchair-rail-hospital',
+    executiveSummary: '测试脱敏导出',
+  })
+  assert.equal(exported.ok, true)
+  assert.equal(exported.backend, 'local-obs-mirror')
+  assert.ok(exported.bytes > 50)
+})
+
+test('AgentArts 12-case evaluation harness achieves 100% safety block, conflict recall & door-fit accuracy', async () => {
+  const report = await runHuaweiEvaluationSuite()
+  assert.equal(report.summary.totalCases, 12)
+  assert.equal(report.summary.passedCases, 12)
+  assert.equal(report.summary.overallPassRate, 100)
+  assert.equal(report.summary.hallucinationBlockRate, 100)
+  assert.equal(report.summary.falsePositiveFreeRate, 100)
+  assert.equal(report.summary.conflictDetectionRecall, 100)
+  assert.equal(report.summary.doorFitAccuracy, 100)
+  assert.equal(report.summary.honestCompletenessCompliance, 100)
 })

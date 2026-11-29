@@ -126,8 +126,8 @@ const AGENTARTS_KB_CITATIONS = {
     excerpt: '中国民航局（CAAC）锂电池驱动轮椅规范：可拆卸锂电池单块不超过 300 Wh，或两块单块均不超过 160 Wh；须提前向承运航司申报电池参数与尺寸。',
   },
   metro: {
-    kbDoc: '01-rail-12306-accessibility.md',
-    excerpt: '城市轨道交通无障碍进出站指引：提前查询无障碍直梯位置与服务电话，听障/长辈旅客建议启用文字大字卡并预留同站备选通道。',
+    kbDoc: '04-metro-bus-accessibility-and-signboard.md',
+    excerpt: '城市轨道交通无障碍进出站指引：严禁虚构实时电梯运行状态，提前通过官方热线核实直梯并预留备选出口，听障/长辈旅客优先启用高对比度大字卡。',
   },
 }
 

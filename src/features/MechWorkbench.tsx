@@ -8,6 +8,7 @@ import { heroWindow } from '../app/campusScene';
 import type { AppSettings, ModuleId } from '../app/types';
 import type { VisualEdition } from '../app/visualEdition';
 import { workbenchGroups, workbenchItems, type WorkbenchItem, type WorkbenchTarget } from '../app/workbench';
+import { triggerMechanicalDetentHaptic } from '../app/harmonyBridge';
 import type { WorkbenchTelemetry } from './Workbench';
 import '../mech-workbench.css';
 
@@ -159,6 +160,7 @@ export function MechWorkbench({
         setActiveChannel(normalized);
         setNeedleAngle(current => shortestAngle(current, normalized * 60));
         setFocusedStar(null);
+        triggerMechanicalDetentHaptic(openConstellation ? 'medium' : 'light');
         if (openConstellation) {
             setViewMode('constellation');
         }
