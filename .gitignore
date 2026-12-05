@@ -3,9 +3,11 @@ node_modules/
 .deps-link-attempt/
 .pnpm-store/
 .app-data/
+.huawei-data/
 .env
 .env.*
 !.env.example
+!deploy/huawei/.env.huawei.example
 dist/
 dist-studio/
 dist-pages/
